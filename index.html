@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="足球場邊記錄器">
 
 <meta name="theme-color" content="#0b1220">
-<title>足球場邊記錄器 v6.210</title>
+<title>足球場邊記錄器 v6.213</title>
 <!-- v5.32：在解析主畫面之前啟用載入保護，避免先繪出賽前 0:0 與未收起的按鈕。 -->
 <style id="appBootStyles">
 html.appBooting{background:#0b1220}
@@ -64,6 +64,8 @@ html.appBootFailed #appBootError{display:block}
 .recoverTimeTools[hidden]{display:none!important}
 .recoverTimeTools button{flex:1 1 45%;min-width:0;min-height:44px;border:1px solid #416786;border-radius:10px;background:#1b344b;color:#e7f3ff;font-weight:750;font-size:14px;padding:8px 9px;cursor:pointer}
 .recoverTimeTools button.recoverUndo{color:#ffdeaa;border-color:#a37937}
+/* v6.213：只新增可安全同步的輔助操作，原有時間工具按鈕不變。 */
+.recoverTimeTools button.whistleSyncBtn{background:#127d72;border-color:#4bcbb7;color:#fff;font-weight:850}
 .recoverTimeTools button[hidden]{display:none!important}
 .recoverTimeTools .recoverHint{width:100%;font-size:12px;line-height:1.45;color:#a8c0d4;margin:0}
 .fm199Modal .fm199Fields{display:grid;gap:9px;margin:10px 0 14px}
@@ -27996,7 +27998,7 @@ body.matchStatePre .matchCard > #playerTrackingStrip{
   <div class="top titleBlock">
     <div class="titleBrand">
       <h1>足球場邊記錄器</h1>
-      <span class="headerVersion">v6.210</span>
+      <span class="headerVersion">v6.213</span>
     </div>
     <span class="headerCenterBall" aria-hidden="true">⚽</span>
     <div class="versionInfo">
@@ -28193,11 +28195,12 @@ body.matchStatePre .matchCard > #playerTrackingStrip{
 
         <!-- v6.199: opt-in recovery; main live screen remains untouched. -->
         <div class="recoverTimeTools" id="recoverTimeTools" hidden>
+          <button class="whistleSyncBtn" id="whistleSyncBtn" type="button" onclick="syncMatchStartToWhistle()" hidden>⏱ 吹哨同步｜設為 00:00</button>
           <button id="recoverFalseStartBtn" type="button" onclick="undoAccidentalStart()" hidden>↶ 撤銷誤開賽</button>
           <button id="recoverClockBtn" type="button" onclick="openMatchClockCorrection()">⏱ 校正比賽時間</button>
           <button id="recoverMetaBtn" type="button" onclick="openLiveBasicsEdit()">✎ 補充比賽設定</button>
           <button class="recoverUndo" id="recoverLastCorrectionBtn" type="button" onclick="undoLastMatchClockCorrection()" hidden>↶ 復原上次校正</button>
-          <p class="recoverHint">只校正目前段落；不刪除事件。校正後若新增或修改紀錄，為防止覆蓋資料，將無法一鍵復原。</p>
+          <p class="recoverHint">吹哨同步：本段開始 5 分鐘內、尚無事件及換人紀錄時可一鍵歸零；有正式紀錄請改用校正比賽時間。校正不刪除事件；新增紀錄後無法一鍵復原。</p>
         </div>
 
         <div class="timelinePairRow matchBoundaryPair" aria-label="整場開始與結束時間">
@@ -29193,6 +29196,9 @@ body.matchStatePre .matchCard > #playerTrackingStrip{
         </div>
         <div id="youtubeChapterPanel" class="youtubeChapterPanel" hidden>
           <p class="youtubeChapterHint">依比賽階段分別產生時間軸；各段事件時間固定提前 10 秒（最低 00:00）。適用於各半場分開的影片，原始 CSV 不變。</p>
+          <div id="youtubeChapterAllActions" class="youtubeChapterAllActions" hidden>
+            <button id="youtubeChapterCopyAll" class="youtubeChapterCopyAll" type="button">複製全部（檔名＋各段時間軸）</button>
+          </div>
           <div id="youtubeChapterGroups" class="youtubeChapterGroups"></div>
           <p id="youtubeChapterStatus" class="youtubeChapterHint" role="status" aria-live="polite"></p>
         </div>
@@ -29222,13 +29228,12 @@ body.matchStatePre .matchCard > #playerTrackingStrip{
 #reportModal #reportStatGoal{color:#ffd95e}
 #reportModal .reportEventStatsCell small{font-size:10px;color:#a8bfd4}
 #reportModal .reportScoreRow{position:relative}
-/* v6.204：長隊名時，勝方章要避開隊名字樣。
-   1. 勝方章再往比分中央靠近一些。
-   2. 勝方隊名額外保留下方空間，避免被圓章蓋住。 */
-#reportModal .reportWinnerStamp{position:absolute;bottom:6px;width:31px;height:31px;display:none;align-items:center;justify-content:center;border:2px solid #f43f53;background:#fff4f3;color:#c61e37;font-size:16px;font-weight:950;border-radius:50%;z-index:2;pointer-events:none;transform:translateX(-50%)}
-#reportModal .reportWinnerStamp.our{left:calc(50% - 94px)}
-#reportModal .reportWinnerStamp.opp{left:calc(50% + 94px)}
-#reportModal .reportTeam.reportWinnerReserve{padding-bottom:28px}
+/* v6.211：勝方章改固定在比分框上緣，不再靠隊名 padding 避讓。
+   左右隊名維持原有 Grid 垂直置中；長隊名亦不會被勝方章遮擋。 */
+#reportModal .reportScoreRow.finished{margin-top:23px!important;padding-top:17px!important}
+#reportModal .reportWinnerStamp{position:absolute;top:-16px;bottom:auto;width:31px;height:31px;display:none;align-items:center;justify-content:center;border:2px solid #f43f53;background:#fff4f3;color:#c61e37;font-size:16px;font-weight:950;border-radius:50%;z-index:2;pointer-events:none;transform:translateX(-50%)}
+#reportModal .reportWinnerStamp.our{left:23%}
+#reportModal .reportWinnerStamp.opp{left:77%}
 #reportModal .reportWinnerStamp.show{display:flex}
 @media(max-width:390px){#reportModal .reportEventStatsCell>span{font-size:11px}#reportModal .reportEventStatsCell strong{font-size:21px}}
 </style>
@@ -29251,7 +29256,7 @@ body.matchStatePre .matchCard > #playerTrackingStrip{
 .youtubeChapterGroupCount{font-size:12px;color:#b9cbd9;white-space:nowrap}
 .youtubeChapterOutput{box-sizing:border-box;width:100%;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;padding:10px;border:1px solid #36546a;border-radius:9px;background:#0b1927;color:#f1f6fc;font-size:13px;line-height:1.65;user-select:text;-webkit-user-select:text}
 .youtubeChapterCopy{display:block;width:100%;min-height:44px;border:1px solid #48667e;border-radius:9px;background:#172b3d;color:#f1f6fc;font:inherit;font-weight:700;margin-top:8px;cursor:pointer}
-/* v6.210：各半場新增緊湊影片檔名及獨立複製，不更動原事件清單的行距、色彩與按鈕。 */
+/* v6.210：各半場新增緊湊影片檔名；v6.212：改由單一分段複製按鈕連同時間軸一起複製。 */
 .youtubeChapterFile{min-width:0;margin:0 0 8px;padding:8px 10px;border:1px solid #36546a;border-radius:9px;background:#102438}
 .youtubeChapterFileHead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px}
 .youtubeChapterFileTitle{min-width:0;color:#c9ddef;font-size:12px;font-weight:800}
@@ -29259,6 +29264,10 @@ body.matchStatePre .matchCard > #playerTrackingStrip{
 .youtubeChapterFilename{font-size:12px;color:#f1f6fc;line-height:1.5;overflow-wrap:anywhere;word-break:break-word;user-select:text;-webkit-user-select:text}
 .youtubeChapterOverview{font-size:12px;line-height:1.5;color:#bfcedc;margin:0 0 8px;overflow-wrap:anywhere}
 .youtubeChapterFallback{display:block;box-sizing:border-box;width:100%;min-height:60px;resize:vertical;margin:8px 0;padding:8px;border:1px solid #6885a0;border-radius:8px;background:#fff;color:#152238;font-size:14px}
+/* v6.212：全部段落一次複製；各段以既有時間軸按鈕取代分別複製檔名的操作。 */
+.youtubeChapterAllActions[hidden]{display:none!important}
+.youtubeChapterAllActions{margin:0 0 10px}
+.youtubeChapterCopyAll{display:block;width:100%;min-height:44px;padding:9px 10px;border:1px solid #65a4ed;border-radius:9px;background:#2169c9;color:#fff;font:inherit;font-size:14px;font-weight:850;cursor:pointer}
 </style>
 
 <script>
@@ -31365,6 +31374,11 @@ function tick(){
     }
   }
 
+  // v6.213：時間紀錄展開時，每秒更新吹哨同步的有效狀態，逾 5 分鐘即隱藏。
+  if(timeExpanded && state.started && !state.finished && timerSec!==tick.lastWhistleSecond){
+    tick.lastWhistleSecond=timerSec;
+    updateWhistleSyncButton();
+  }
   requestAnimationFrame(tick);
 }
 
@@ -32812,19 +32826,85 @@ function fm199FalseStartAllowed(){
   if(t?.open && (Number(t.open.period)!==1 || Number(t.open.startSeconds)!==0)) return false;
   return true;
 }
+// v6.213：快速吹哨同步只允許「當前段落」完全沒有正式紀錄或換人歷程。
+// 不以整場 markers.length 判斷，避免上一半場的事件阻擋下半場同步。
+const WHISTLE_SYNC_MAX_SECONDS=300;
+function whistleSyncAllowed(){
+  if(!fm199Playable() || !Number.isFinite(Number(state.startEpoch)))return false;
+  const age=Math.floor(elapsed());
+  if(age<1 || age>WHISTLE_SYNC_MAX_SECONDS)return false;
+  const period=Number(state.currentPeriod)||1;
+  if((state.periods||[]).some(p=>Number(p.number)===period))return false;
+  if((state.markers||[]).some(m=>Number(m.period||1)===period))return false;
+  if(Number(state.ourScore)!==Number(state.periodStartOurScore) ||
+     Number(state.oppScore)!==Number(state.periodStartOppScore))return false;
+  const player=state.playerTracking;
+  if((player?.segments||[]).some(s=>Number(s.period)===period))return false;
+  if(player?.open && (Number(player.open.period)!==period || Number(player.open.startSeconds)!==0))return false;
+  const keeper=state.goalkeeperTracking;
+  if((keeper?.segments||[]).some(s=>Number(s.period)===period))return false;
+  if(keeper?.open && (Number(keeper.open.period)!==period || Number(keeper.open.startSeconds)!==0))return false;
+  return true;
+}
+function updateWhistleSyncButton(){
+  const btn=byId('whistleSyncBtn');
+  if(btn) btn.hidden=!whistleSyncAllowed();
+}
+function syncMatchStartToWhistle(){
+  // 重新驗證狀態，避免畫面上殘留的按鈕在新增紀錄後仍可操作。
+  if(!whistleSyncAllowed()){
+    alert('目前已有正式事件／換人紀錄，或已超過可快速同步時間。請改用「校正比賽時間」。');
+    updateWhistleSyncButton();
+    return;
+  }
+  const current=Number(state.currentPeriod);
+  const previousStart=Number(state.startEpoch);
+  const elapsedBefore=Math.floor(elapsed());
+  const realWhistleEpoch=nowWholeMs();
+  if(realWhistleEpoch<=previousStart)return;
+  // 為現有的「復原上次校正」保留相同格式的快照，不影響舊事件。
+  const previous={period:current,startEpoch:previousStart,
+    markers:structuredClone(state.markers||[]),
+    tracking:structuredClone(state.playerTracking||emptyPlayerTracking()),
+    goalkeepers:structuredClone(state.goalkeeperTracking||emptyGoalkeeperTracking()),
+    halftimeEndEpoch:state.halftimeEndEpoch,
+    halftimeDuration:state.halftimeDuration};
+  const tracking=structuredClone(previous.tracking);
+  if(tracking.open && Number(tracking.open.period)===current){
+    tracking.open.startEpoch=realWhistleEpoch;
+  }
+  state.startEpoch=realWhistleEpoch;
+  state.playerTracking=tracking;
+  // 下半場：先前「開始下半場」曾提前結束中場計時；校正吹哨後同步補上中場時間。
+  if(current===2 && state.halftimeStartEpoch){
+    state.halftimeEndEpoch=realWhistleEpoch;
+    state.halftimeDuration=wholeSecondDuration(state.halftimeStartEpoch,realWhistleEpoch);
+  }
+  state.timeCorrectionUndo={...previous,appliedStartEpoch:realWhistleEpoch,
+    appliedMarkersJSON:JSON.stringify(state.markers||[]),
+    appliedTrackingJSON:JSON.stringify(state.playerTracking),
+    appliedGoalkeepersJSON:JSON.stringify(state.goalkeeperTracking),
+    appliedHalftimeEndEpoch:state.halftimeEndEpoch,
+    appliedHalftimeDuration:state.halftimeDuration};
+  saveState();render();
+  showQuickNotice('✓ 已與裁判吹哨同步',`本段 ${fmtMatchClock(elapsedBefore)} → 00:00；先前半場及事件紀錄保留`);
+}
 function fm199CorrectionUndoAvailable(){
   const u=state.timeCorrectionUndo;
   return !!(u && fm199Playable() && Number(u.period)===Number(state.currentPeriod) &&
     state.startEpoch===u.appliedStartEpoch &&
     JSON.stringify(state.markers)===u.appliedMarkersJSON &&
     JSON.stringify(state.playerTracking)===u.appliedTrackingJSON &&
-    (!u.appliedGoalkeepersJSON || JSON.stringify(state.goalkeeperTracking)===u.appliedGoalkeepersJSON));
+    (!u.appliedGoalkeepersJSON || JSON.stringify(state.goalkeeperTracking)===u.appliedGoalkeepersJSON) &&
+    (!Object.prototype.hasOwnProperty.call(u,'appliedHalftimeEndEpoch') ||
+      (state.halftimeEndEpoch===u.appliedHalftimeEndEpoch && state.halftimeDuration===u.appliedHalftimeDuration)));
 }
 function renderMatchRecoveryTools(){
   const host=byId('recoverTimeTools');
   if(!host)return;
   host.hidden=!fm199Playable();
   if(host.hidden)return;
+  updateWhistleSyncButton();
   byId('recoverFalseStartBtn').hidden=!fm199FalseStartAllowed();
   byId('recoverLastCorrectionBtn').hidden=!fm199CorrectionUndoAvailable();
 }
@@ -32947,6 +33027,10 @@ function undoLastMatchClockCorrection(){
   state.markers=structuredClone(u.markers);
   state.playerTracking=structuredClone(u.tracking);
   if(u.goalkeepers)state.goalkeeperTracking=structuredClone(u.goalkeepers);
+  if(Object.prototype.hasOwnProperty.call(u,'appliedHalftimeEndEpoch')){
+    state.halftimeEndEpoch=u.halftimeEndEpoch;
+    state.halftimeDuration=u.halftimeDuration;
+  }
   state.timeCorrectionUndo=null;
   saveState();render();
   showQuickNotice('✓ 已復原上次校正','已還原原本計時與事件／球員追蹤時間');
@@ -36463,12 +36547,6 @@ function buildReportDOM(){
   byId('reportPenalty').innerHTML=state.penalty ? penaltySummaryHTML() : '';
   const reportScoreRow=byId('reportScoreRow');
   if(reportScoreRow) reportScoreRow.classList.toggle('finished', !!state.finished);
-  const winSide=reportWinningSide();
-  const reportOurTeamEl=byId('reportOurTeam');
-  const reportOppTeamEl=byId('reportOppTeam');
-  if(reportOurTeamEl) reportOurTeamEl.classList.toggle('reportWinnerReserve', winSide==='OUR');
-  if(reportOppTeamEl) reportOppTeamEl.classList.toggle('reportWinnerReserve', winSide==='OPP');
-
   const badge=byId('reportStatusBadge');
   badge.className='reportStatusBadge ' + (state.finished ? 'finished' : (state.started ? 'running' : 'idle'));
   badge.textContent=state.finished ? (state.penalty?.completed?`比賽結束｜PK ${penaltyGoals('our')}:${penaltyGoals('opp')}`:'比賽結束') : (state.penalty?.active?`PK ${penaltyGoals('our')}:${penaltyGoals('opp')}`:(state.started ? (state.currentPeriod>=3?periodLabel(state.currentPeriod):state.multiPeriod&&state.currentPeriod===2?'下半場':'比賽中') : (state.awaitingNextPeriod?(state.nextPeriodType==='EXTRA_TIME'?'等待延長賽':state.nextPeriodType==='EXTRA_SECOND_HALF'?'延長賽中場':`中場 ${fmtMMSS(halftimeElapsed())}`):'尚未開始')));
@@ -38819,12 +38897,20 @@ async function youtubeChapterCopyValue(value,status,fallbackHost,successText){
   if(copied){status.textContent=successText;textarea.remove();}
   else{status.textContent='無法自動複製，已選取全文；請長按下方文字複製。';}
 }
+/* v6.212：影片檔名與該段中文賽事資訊、事件時間合併成可一次複製的內容。 */
+function youtubeChapterCombinedText(phase,filename,metaFull,content){
+  return [`【${phase}】`,`影片檔名：${filename}`,metaFull,'',content].filter((line,i)=>i===3 || Boolean(line)).join('\n').trim();
+}
 function youtubeChapterSetup(){
   const groups=byId('youtubeChapterGroups');
   if(!groups)return;
   groups.textContent='';
+  const statusAll=byId('youtubeChapterStatus');
+  const allActions=byId('youtubeChapterAllActions');
+  const copyAll=byId('youtubeChapterCopyAll');
   const phases=[...new Set(state.markers.filter(m=>m && m.event && Number.isFinite(Number(m.seconds))).map(m=>Number(m.period)||1))].sort((a,b)=>a-b);
   const lastPeriod=phases[phases.length-1];
+  const allParts=[];
   phases.forEach(period=>{
     const phase=periodLabel(period);
     const section=document.createElement('section');section.className='youtubeChapterGroup';
@@ -38835,8 +38921,7 @@ function youtubeChapterSetup(){
     const file=document.createElement('div');file.className='youtubeChapterFile';
     const fileHead=document.createElement('div');fileHead.className='youtubeChapterFileHead';
     const fileTitle=document.createElement('span');fileTitle.className='youtubeChapterFileTitle';fileTitle.textContent=`🎬 ${phase}影片檔名`;
-    const fileCopy=document.createElement('button');fileCopy.className='youtubeChapterFileCopy';fileCopy.type='button';fileCopy.textContent='複製';fileCopy.setAttribute('aria-label',`複製${phase}影片檔名`);
-    fileHead.append(fileTitle,fileCopy);
+    fileHead.append(fileTitle);
     const fileValue=document.createElement('div');fileValue.className='youtubeChapterFilename';
     const filename=youtubeChapterFileName(period);
     fileValue.textContent=filename;file.append(fileHead,fileValue);
@@ -38844,20 +38929,22 @@ function youtubeChapterSetup(){
     const meta=youtubeChapterPeriodMeta(period,lastPeriod);overview.textContent=meta.short;
     const output=document.createElement('div');output.className='youtubeChapterOutput';
     output.setAttribute('aria-label',`${phase} YouTube 時間軸文字`);
-    const copy=document.createElement('button');copy.className='youtubeChapterCopy';copy.type='button';copy.textContent=`複製${phase}時間軸`;
+    const copy=document.createElement('button');copy.className='youtubeChapterCopy';copy.type='button';copy.textContent=`複製${phase}全部（檔名＋時間軸）`;
     const status=document.createElement('p');status.className='youtubeChapterHint';status.setAttribute('role','status');
     const timeline=state.markers.filter(m=>m && m.event && (Number(m.period)||1)===period && Number.isFinite(Number(m.seconds)))
       .map(m=>({seconds:Math.max(0,wholeSecondMarkerSeconds(m.seconds)-10),text:youtubeChapterEventText(m)}))
       .sort((a,b)=>a.seconds-b.seconds);
     const content=timeline.map(e=>`${youtubeChapterTime(e.seconds)} ${e.text}`).join('\n');
-    const fullContent=[meta.full,content].filter(Boolean).join('\n\n');
+    const combined=youtubeChapterCombinedText(phase,filename,meta.full,content);
+    allParts.push(combined);
     count.textContent=`${timeline.length} 筆事件`;
     output.textContent=content;
-    fileCopy.addEventListener('click',()=>youtubeChapterCopyValue(filename,status,section,'已複製影片檔名。'));
-    copy.addEventListener('click',()=>youtubeChapterCopyValue(fullContent,status,section,'已複製完整時間軸文字。'));
+    copy.addEventListener('click',()=>youtubeChapterCopyValue(combined,status,section,`已複製${phase}檔名與時間軸。`));
     section.append(headingRow,file,overview,output,copy,status);groups.append(section);
   });
-  byId('youtubeChapterStatus').textContent=phases.length?'':'目前沒有可輸出的事件。';
+  if(allActions)allActions.hidden=!phases.length;
+  if(copyAll)copyAll.onclick=()=>youtubeChapterCopyValue(allParts.join('\n\n────────────────\n\n'),statusAll,allActions,'已複製全部段落的檔名與時間軸。');
+  if(statusAll)statusAll.textContent=phases.length?'':'目前沒有可輸出的事件。';
 }
 function youtubeChapterSetExpanded(expanded){
   const panel=byId('youtubeChapterPanel'),toggle=byId('youtubeChapterToggle');
