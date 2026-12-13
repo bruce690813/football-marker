@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="足球場邊記錄器">
 
 <meta name="theme-color" content="#0b1220">
-<title>足球場邊記錄器 v6.214</title>
+<title>足球場邊記錄器 v6.215</title>
 <!-- v5.32：在解析主畫面之前啟用載入保護，避免先繪出賽前 0:0 與未收起的按鈕。 -->
 <style id="appBootStyles">
 html.appBooting{background:#0b1220}
@@ -28016,6 +28016,32 @@ body:not(.matchStatePre) #coachQuickStrip{display:none!important;}
 #coachModal .coachModalActions .coachCancel{background:#e0e6ee;color:#41516a;}
 #coachModal .coachModalActions .coachSave{background:#236be5;color:#fff;border-color:#236be5;}
 </style>
+<style id="v6215CoachSafariAndFinishedEdit">
+/* v6.215：賽前新增教練列後，提供實際可捲的 Safari 底部安全區。
+   不變更「開始比賽」與「重置賽前設定」的尺寸或定位。 */
+#preStartSafeSpacer{display:none;height:0;pointer-events:none;}
+@media screen and (max-width:767px){
+  html.iosBrowserUI body.matchStatePre #preStartSafeSpacer{
+    display:block;
+    height:calc(max(112px, var(--browser-bottom-gap,0px) + 70px) + env(safe-area-inset-bottom,0px));
+  }
+  html.iosBrowserUI body.matchStatePre #startBtn,
+  html.iosBrowserUI body.matchStatePre #preResetBtn{
+    scroll-margin-bottom:calc(max(132px, var(--browser-bottom-gap,0px) + 80px) + env(safe-area-inset-bottom,0px));
+  }
+}
+/* v6.215：已結束的同一場比賽，仍可透過摘要或時間紀錄補填帶隊教練。 */
+#reportModal #reportCoach{align-items:center;gap:8px;flex-wrap:wrap;}
+#reportModal #reportCoachText{flex:1 1 auto;min-width:0;overflow-wrap:anywhere;}
+#reportModal #reportCoachEditBtn{
+  flex:0 0 auto;min-height:40px;border:1px solid #537c9c;border-radius:9px;
+  background:#1e405b;color:#f1f7fe;padding:7px 12px;font-size:13px;font-weight:800;
+}
+#reportModal #reportCoachEditBtn[hidden]{display:none!important;}
+#coachModal.open{z-index:1200;}
+body.resultMode #recoverTimeTools > button:not(#recoverCoachBtn),
+body.resultMode #recoverTimeTools > .recoverHint{display:none!important;}
+</style>
 </head>
 <body>
 <div id="appBootStatus" role="status" aria-live="polite">
@@ -28030,7 +28056,7 @@ body:not(.matchStatePre) #coachQuickStrip{display:none!important;}
   <div class="top titleBlock">
     <div class="titleBrand">
       <h1>足球場邊記錄器</h1>
-      <span class="headerVersion">v6.214</span>
+      <span class="headerVersion">v6.215</span>
     </div>
     <span class="headerCenterBall" aria-hidden="true">⚽</span>
     <div class="versionInfo">
@@ -28304,7 +28330,7 @@ body:not(.matchStatePre) #coachQuickStrip{display:none!important;}
     </div>
     <div class="status" id="status">尚未開始</div>
   </div>
-
+  <div id="preStartSafeSpacer" aria-hidden="true"></div>
 
   <div class="resultEventsGroup" id="resultEventsGroup">
   <div class="card quickResultCard stateManaged stateHidden" id="quickResultSection" aria-hidden="true">
@@ -29196,7 +29222,7 @@ body:not(.matchStatePre) #coachQuickStrip{display:none!important;}
         <span id="reportDate" class="reportMetaRow">📅 ----/--/--</span>
         <span id="reportVenue" class="reportVenueMeta reportMetaRow" style="display:none"><span class="reportVenuePin" aria-hidden="true">🏟️</span><span id="reportVenueText" class="reportVenueText"></span></span>
         <span id="reportRoster" class="reportRosterMeta reportMetaRow" style="display:none"><span class="rosterJerseyIcon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path class="rosterJerseyBody" d="M8.2 2.3 5.3 3.2 1.6 6.4l2.5 4.1 2.6-1.5V21h10.6V9l2.6 1.5 2.5-4.1-3.7-3.2-2.9-.9c-.5 1.6-1.8 2.6-3.8 2.6s-3.3-1-3.8-2.6Z"/><path class="rosterJerseyCollar" d="M8.55 2.72c.67 1.17 1.82 1.78 3.45 1.78s2.78-.61 3.45-1.78l.92.29C15.55 4.57 14.05 5.38 12 5.38S8.45 4.57 7.63 3.01Z"/></svg></span><span id="reportRosterText">本場名單</span></span>
-        <span id="reportCoach" class="reportMetaRow" style="display:none"></span>
+        <span id="reportCoach" class="reportMetaRow" style="display:none"><span id="reportCoachText"></span><button id="reportCoachEditBtn" type="button" onclick="openCoachModal()" aria-label="補填或修改本場帶隊教練" hidden>補填</button></span>
       </div>
       <div class="reportStatusBadge idle reportStatusScrollable" id="reportStatusBadge">尚未開始</div>
       <div class="reportEventStats" id="reportEventStats" aria-label="本場事件統計">
@@ -30866,6 +30892,13 @@ function saveCoachSettings(){
   state.coaches=cleanCoachNames(valid);
   rememberCoaches(state.coaches);
   closeCoachModal();saveState();render();
+  // v6.215：如果是在已結束比賽的摘要內補填，立即同步目前開著的摘要內容。
+  if(byId('reportModal')?.classList.contains('open')){
+    const reportBody=byId('reportModal')?.querySelector('.reportBody');
+    const savedScrollTop=reportBody?.scrollTop||0;
+    buildReportDOM();
+    if(reportBody)reportBody.scrollTop=savedScrollTop;
+  }
 }
 
 function saveState(){
@@ -33050,6 +33083,15 @@ function fm199CorrectionUndoAvailable(){
 function renderMatchRecoveryTools(){
   const host=byId('recoverTimeTools');
   if(!host)return;
+  // v6.215：時間校正等操作在全場結束後仍維持鎖定；只開放教練姓名補填。
+  if(state.finished){
+    host.hidden=false;
+    const coachButton=byId('recoverCoachBtn');
+    if(coachButton)coachButton.textContent='👨‍🏫 補填／修改帶隊教練';
+    return;
+  }
+  const coachButton=byId('recoverCoachBtn');
+  if(coachButton)coachButton.textContent='👨‍🏫 帶隊教練';
   host.hidden=!fm199Playable();
   if(host.hidden)return;
   updateWhistleSyncButton();
@@ -36676,8 +36718,14 @@ function buildReportDOM(){
   const reportCoach=byId('reportCoach');
   if(reportCoach){
     const names=cleanCoachNames(state.coaches);
-    reportCoach.textContent=names.length?`👨‍🏫 帶隊教練：${names.join('、')}`:'';
-    reportCoach.style.display=names.length?'':'none';
+    const coachText=byId('reportCoachText');
+    if(coachText)coachText.textContent=names.length?`👨‍🏫 帶隊教練：${names.join('、')}`:(state.finished?'👨‍🏫 帶隊教練：未設定':'');
+    const editButton=byId('reportCoachEditBtn');
+    if(editButton){
+      editButton.hidden=!state.finished;
+      editButton.textContent=names.length?'修改':'補填';
+    }
+    reportCoach.style.display=(names.length||state.finished)?'flex':'none';
   }
 
   byId('reportStart').textContent=fmtReportBoundary(reportStartEpoch,reportStartEpoch,reportEndEpoch);
