@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="足球場邊記錄器">
 
 <meta name="theme-color" content="#0b1220">
-<title>足球場邊記錄器 v6.213</title>
+<title>足球場邊記錄器 v6.214</title>
 <!-- v5.32：在解析主畫面之前啟用載入保護，避免先繪出賽前 0:0 與未收起的按鈕。 -->
 <style id="appBootStyles">
 html.appBooting{background:#0b1220}
@@ -27984,6 +27984,38 @@ body.matchStatePre .matchCard > #playerTrackingStrip{
   margin-bottom:10px!important;
 }
 </style>
+<style id="v6214Coaches">
+/* v6.214：僅新增帶隊教練相關元件，所有原有欄位尺寸不改。 */
+#coachQuickStrip{margin-bottom:7px;min-width:0;}
+body:not(.matchStatePre) #coachQuickStrip{display:none!important;}
+#coachQuickBtn{width:100%;box-sizing:border-box;min-height:52px;border:1px solid #35617f;border-radius:14px;
+ background:linear-gradient(180deg,#17374f,#10293f);color:#e7f5ff;display:flex;align-items:center;justify-content:space-between;
+ gap:12px;padding:8px 13px;font-size:16px;font-weight:800;line-height:1.35;font-family:inherit;cursor:pointer;text-align:left;}
+#coachQuickBtn .coachQuickLabel{display:inline-flex;align-items:center;gap:9px;white-space:nowrap;flex-shrink:0;}
+#coachQuickBtn .coachQuickLabel>span:first-child{font-size:22px;line-height:1;}
+#coachQuickValue{color:#f1c873;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;font-size:15px;font-weight:800;}
+#coachQuickBtn.set #coachQuickValue{color:#e1edf9;}
+#coachQuickBtn:focus-visible{outline:3px solid #71d7fc;outline-offset:2px;}
+#coachModal .coachModalPanel{width:min(460px,calc(100vw - 26px));max-height:calc(100dvh - 44px);overflow:auto;
+ box-sizing:border-box;background:#f5f7fc;color:#162536;border-radius:22px;padding:20px 18px 16px;border:1px solid #d3dfeb;}
+#coachModal h2{color:#162536;margin:0 0 8px;font-size:23px;font-weight:900;}
+#coachModal .coachModalHint{color:#62738b;font-size:13px;line-height:1.55;margin:0 0 16px;}
+#coachModal .coachField{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:800;color:#41536d;margin-bottom:12px;}
+#coachModal .coachField input{background:white;color:#17263c;width:100%;min-height:50px;border-radius:12px;border:1px solid #b9cde1;
+ box-sizing:border-box;font-size:18px;font-weight:650;padding:10px 12px;outline:none;}
+#coachModal .coachField input:focus{border-color:#377dea;box-shadow:0 0 0 2px #c7dcfb;}
+#coachModal .coachHistoryTitle{font-size:14px;font-weight:900;color:#314a66;margin:10px 0 9px;}
+#coachModal .coachHistoryTitle span{font-weight:600;color:#7f91a7;font-size:12px;margin-left:8px;}
+#coachModal .coachHistoryList{display:flex;flex-wrap:wrap;gap:7px;min-height:28px;}
+#coachModal .coachHistoryItem{display:inline-flex;border:1px solid #ccdaeb;border-radius:10px;overflow:hidden;background:#e7f1fb;}
+#coachModal .coachHistoryItem button{border:0;background:transparent;color:#225280;min-height:38px;padding:6px 9px;font-weight:750;font-size:13px;}
+#coachModal .coachHistoryItem .coachHistoryRemove{color:#b73d45;font-size:20px;padding:3px 9px;border-left:1px solid #d3dfe9;}
+#coachModal .coachHistoryEmpty{color:#8292a4;font-size:13px;}
+#coachModal .coachModalActions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px;}
+#coachModal .coachModalActions button{border-radius:13px;min-height:50px;font-size:16px;font-weight:900;border:1px solid #c9d3df;}
+#coachModal .coachModalActions .coachCancel{background:#e0e6ee;color:#41516a;}
+#coachModal .coachModalActions .coachSave{background:#236be5;color:#fff;border-color:#236be5;}
+</style>
 </head>
 <body>
 <div id="appBootStatus" role="status" aria-live="polite">
@@ -27998,7 +28030,7 @@ body.matchStatePre .matchCard > #playerTrackingStrip{
   <div class="top titleBlock">
     <div class="titleBrand">
       <h1>足球場邊記錄器</h1>
-      <span class="headerVersion">v6.213</span>
+      <span class="headerVersion">v6.214</span>
     </div>
     <span class="headerCenterBall" aria-hidden="true">⚽</span>
     <div class="versionInfo">
@@ -28108,7 +28140,13 @@ body.matchStatePre .matchCard > #playerTrackingStrip{
       </button>
     </div>
 
-    
+    <!-- v6.214：本場帶隊教練（選填），僅賽前增加一列精簡入口。 -->
+    <div id="coachQuickStrip">
+      <button id="coachQuickBtn" type="button" onclick="openCoachModal()" aria-label="設定本場帶隊教練">
+        <span class="coachQuickLabel"><span aria-hidden="true">👨‍🏫</span><span>帶隊教練</span></span>
+        <span id="coachQuickValue">未設定 ›</span>
+      </button>
+    </div>
 
     <!-- v6.160: one-line player tracker, hidden in result mode. -->
     <div id="playerTrackingStrip">
@@ -28199,6 +28237,7 @@ body.matchStatePre .matchCard > #playerTrackingStrip{
           <button id="recoverFalseStartBtn" type="button" onclick="undoAccidentalStart()" hidden>↶ 撤銷誤開賽</button>
           <button id="recoverClockBtn" type="button" onclick="openMatchClockCorrection()">⏱ 校正比賽時間</button>
           <button id="recoverMetaBtn" type="button" onclick="openLiveBasicsEdit()">✎ 補充比賽設定</button>
+          <button id="recoverCoachBtn" type="button" onclick="openCoachModal()">👨‍🏫 帶隊教練</button>
           <button class="recoverUndo" id="recoverLastCorrectionBtn" type="button" onclick="undoLastMatchClockCorrection()" hidden>↶ 復原上次校正</button>
           <p class="recoverHint">吹哨同步：本段開始 5 分鐘內、尚無事件及換人紀錄時可一鍵歸零；有正式紀錄請改用校正比賽時間。校正不刪除事件；新增紀錄後無法一鍵復原。</p>
         </div>
@@ -28754,6 +28793,26 @@ body.matchStatePre .matchCard > #playerTrackingStrip{
   </div>
 </div>
 
+<!-- v6.214：帶隊教練設定（每場獨立、最多兩位） -->
+<div class="modalBack" id="coachModal" role="dialog" aria-modal="true" aria-labelledby="coachModalTitle">
+  <div class="modal coachModalPanel">
+    <h2 id="coachModalTitle">👨‍🏫 帶隊教練</h2>
+    <p class="coachModalHint">選填，最多兩位；本場獨立保存，不會自動沿用到下一場。</p>
+    <label class="coachField" for="coachName1">帶隊教練 1
+      <input id="coachName1" type="text" maxlength="24" autocomplete="off" autocorrect="off" placeholder="例如 小黑教練" aria-label="第一位帶隊教練">
+    </label>
+    <label class="coachField" for="coachName2">帶隊教練 2（選填）
+      <input id="coachName2" type="text" maxlength="24" autocomplete="off" autocorrect="off" placeholder="例如 助理教練" aria-label="第二位帶隊教練">
+    </label>
+    <div class="coachHistoryTitle">最近使用 <span>最多 8 位，點選帶入</span></div>
+    <div class="coachHistoryList" id="coachHistoryList"></div>
+    <div class="coachModalActions">
+      <button type="button" class="coachCancel" onclick="closeCoachModal()">取消</button>
+      <button type="button" class="coachSave" onclick="saveCoachSettings()">儲存設定</button>
+    </div>
+  </div>
+</div>
+
 <!-- Keeper modal -->
 <div class="modalBack" id="keeperModal">
   <div class="modal keeperModalPanel">
@@ -29137,6 +29196,7 @@ body.matchStatePre .matchCard > #playerTrackingStrip{
         <span id="reportDate" class="reportMetaRow">📅 ----/--/--</span>
         <span id="reportVenue" class="reportVenueMeta reportMetaRow" style="display:none"><span class="reportVenuePin" aria-hidden="true">🏟️</span><span id="reportVenueText" class="reportVenueText"></span></span>
         <span id="reportRoster" class="reportRosterMeta reportMetaRow" style="display:none"><span class="rosterJerseyIcon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path class="rosterJerseyBody" d="M8.2 2.3 5.3 3.2 1.6 6.4l2.5 4.1 2.6-1.5V21h10.6V9l2.6 1.5 2.5-4.1-3.7-3.2-2.9-.9c-.5 1.6-1.8 2.6-3.8 2.6s-3.3-1-3.8-2.6Z"/><path class="rosterJerseyCollar" d="M8.55 2.72c.67 1.17 1.82 1.78 3.45 1.78s2.78-.61 3.45-1.78l.92.29C15.55 4.57 14.05 5.38 12 5.38S8.45 4.57 7.63 3.01Z"/></svg></span><span id="reportRosterText">本場名單</span></span>
+        <span id="reportCoach" class="reportMetaRow" style="display:none"></span>
       </div>
       <div class="reportStatusBadge idle reportStatusScrollable" id="reportStatusBadge">尚未開始</div>
       <div class="reportEventStats" id="reportEventStats" aria-label="本場事件統計">
@@ -29726,6 +29786,7 @@ const LAST_OUR_TEAM_KEY='football_marker_last_our_team';
 const LAST_VENUE_KEY='football_marker_last_venue';
 const RECENT_VENUES_KEY='football_marker_recent_venues_v1';
 const RECENT_COMPETITIONS_KEY='football_marker_recent_competitions_v1'; // v6.206：獨立於各場比賽的最近使用賽事
+const RECENT_COACHES_KEY='football_marker_recent_coaches_v1'; // v6.214：只用於選人建議，不自動帶入下一場
 let guidedSetupStep=null; // 'our' -> 'opp' -> 'competition' -> 'venue' during pre-match guided input
 let nextMatchOpponentOnly=false; // v5.159：沿用上一場資料時，只需重新輸入對手
 const LEARNED_NUMBERS_KEY='football_marker_learned_numbers_v1'; // 舊版相容保留，不再直接驅動快捷背號
@@ -29746,7 +29807,7 @@ let timeExpanded=false;
 let regulationEditorExpanded=false;
 
 let state={
-  ourTeam:'忠義國小', oppTeam:'', venue:'', competition:'', competitionStage:'',
+  ourTeam:'忠義國小', oppTeam:'', venue:'', competition:'', competitionStage:'', coaches:[],
   dayMatchNumber:null, dayMatchNumberManual:false, dayMatchNumberLocked:false, dayMatchNumberConfirmed:false,
   started:false, finished:false,
   startEpoch:null, endEpoch:null, finalElapsed:0,
@@ -30721,6 +30782,92 @@ function rememberVenueIfEligible(value){
   return false;
 }
 
+// v6.214：帶隊教練資料每場獨立；最近使用名單只作為輸入建議。
+function cleanCoachName(value){
+  const name=String(value??'').trim().replace(/\s+/g,' ');
+  return name && [...name].length<=24 && !/[<>\r\n\u0000-\u001f]/.test(name) && !containsBopomofo(name) ? name : '';
+}
+function cleanCoachNames(values){
+  const source=Array.isArray(values)?values:[];
+  const names=[];
+  for(const value of source){
+    const name=cleanCoachName(value);
+    if(name && !names.some(v=>v.toLocaleLowerCase('zh-Hant-TW')===name.toLocaleLowerCase('zh-Hant-TW'))) names.push(name);
+    if(names.length>=2) break;
+  }
+  return names;
+}
+function recentCoaches(){
+  try{
+    const list=JSON.parse(localStorage.getItem(RECENT_COACHES_KEY)||'[]');
+    if(!Array.isArray(list))return [];
+    const result=[];
+    for(const name of list){
+      const clean=cleanCoachName(name);
+      if(clean && !result.includes(clean))result.push(clean);
+      if(result.length>=8)break;
+    }
+    return result;
+  }catch(e){return [];}
+}
+function rememberCoaches(names){
+  if(!names.length)return;
+  const next=recentCoaches();
+  for(const name of names){
+    const pos=next.findIndex(n=>n===name);
+    if(pos>=0)next.splice(pos,1);
+    next.unshift(name);
+  }
+  try{localStorage.setItem(RECENT_COACHES_KEY,JSON.stringify(next.slice(0,8)));}catch(e){}
+}
+function renderCoachHistory(){
+  const host=byId('coachHistoryList');if(!host)return;
+  host.replaceChildren();
+  const list=recentCoaches();
+  if(!list.length){const empty=document.createElement('span');empty.className='coachHistoryEmpty';empty.textContent='尚無最近使用教練';host.appendChild(empty);return;}
+  for(const name of list){
+    const wrap=document.createElement('span');wrap.className='coachHistoryItem';
+    const choose=document.createElement('button');choose.type='button';choose.textContent=name;choose.title='點選帶入教練姓名';
+    choose.onclick=()=>{
+      const one=byId('coachName1'),two=byId('coachName2');
+      if(one.value.trim()===name||two.value.trim()===name)return;
+      const target=!one.value.trim()?one:(!two.value.trim()?two:two);
+      target.value=name;
+    };
+    const del=document.createElement('button');del.type='button';del.className='coachHistoryRemove';del.textContent='×';del.title=`從最近使用移除 ${name}`;del.setAttribute('aria-label',`移除最近使用教練 ${name}`);
+    del.onclick=()=>{try{localStorage.setItem(RECENT_COACHES_KEY,JSON.stringify(recentCoaches().filter(n=>n!==name)));}catch(e){}renderCoachHistory();};
+    wrap.append(choose,del);host.appendChild(wrap);
+  }
+}
+function openCoachModal(){
+  byId('coachName1').value=cleanCoachNames(state.coaches)[0]||'';
+  byId('coachName2').value=cleanCoachNames(state.coaches)[1]||'';
+  renderCoachHistory();
+  byId('coachModal').classList.add('open');
+  document.body.style.overflow='hidden';
+}
+function closeCoachModal(){
+  byId('coachModal')?.classList.remove('open');
+  // 如同其他賽前設定視窗，關閉時恢復頁面捲動；不影響正在開啟的摘要。
+  if(!byId('reportModal')?.classList.contains('open'))document.body.style.overflow='';
+}
+function saveCoachSettings(){
+  const inputs=[byId('coachName1'),byId('coachName2')];
+  const raw=inputs.map(el=>String(el?.value||'').trim());
+  for(let i=0;i<raw.length;i++){
+    if(raw[i] && !cleanCoachName(raw[i])){
+      alert('教練姓名最多 24 字，不可包含換行、特殊控制字元或注音。');inputs[i].focus();return;
+    }
+  }
+  const valid=raw.filter(Boolean);
+  if(valid.length===2 && valid[0].toLocaleLowerCase('zh-Hant-TW')===valid[1].toLocaleLowerCase('zh-Hant-TW')){
+    alert('兩位教練姓名不可重複。');inputs[1].focus();return;
+  }
+  state.coaches=cleanCoachNames(valid);
+  rememberCoaches(state.coaches);
+  closeCoachModal();saveState();render();
+}
+
 function saveState(){
   const ourTeamValue=byId('ourTeam').value.trim();
   const oppTeamValue=byId('oppTeam').value.trim();
@@ -30761,6 +30908,7 @@ function loadState(){
     savedHadVenueField=Object.prototype.hasOwnProperty.call(saved,'venue');
     state={...state, ...saved};
   }
+  state.coaches=cleanCoachNames(state.coaches); // v6.214：舊版紀錄沒有 coaches 時保持空白，不回填其他場。
   if(!Array.isArray(state.periods)) state.periods=[];
   if(!Number.isInteger(state.currentPeriod) || state.currentPeriod<1) state.currentPeriod=1;
   if(typeof state.awaitingNextPeriod!=='boolean') state.awaitingNextPeriod=false;
@@ -33799,7 +33947,7 @@ function newMatch(){
   MATCH_ENTRY_MODE='url';
 
   state={
-    ourTeam:rememberedOurTeam, oppTeam:'', venue:rememberedVenue, competition:rememberedCompetition, competitionStage:'',
+    ourTeam:rememberedOurTeam, oppTeam:'', venue:rememberedVenue, competition:rememberedCompetition, competitionStage:'', coaches:[],
     dayMatchNumber:nextDayMatchNumber, dayMatchNumberManual:false, dayMatchNumberLocked:false, dayMatchNumberConfirmed:false,
     started:false, finished:false, startEpoch:null, endEpoch:null, finalElapsed:0,
     regulationMinutes:rememberedRegulationMinutes, ourScore:0, oppScore:0, markers:[],
@@ -35686,6 +35834,7 @@ function hasMeaningfulPreMatchSetup(){
     currentStage ||
     currentVenue ||
     String(state.goalkeeperNumber||'') ||
+    cleanCoachNames(state.coaches).length ||
     currentRosterNumbers().length ||
     (Number(state.regulationMinutes||0)!==0 && Number(state.regulationMinutes)!==20) ||
     Boolean(state.dayMatchNumberManual) ||
@@ -35785,6 +35934,7 @@ function resetPreMatchSetup(){
   state.competition='';
   state.competitionStage='';
   state.venue='';
+  state.coaches=[];
   state.goalkeeperNumber='';
   state.goalkeeperAutoRosterNumber='';
   state.goalkeeperTracking=emptyGoalkeeperTracking();
@@ -36103,6 +36253,13 @@ function render(){
     );
   }
 
+  const coachBtn=byId('coachQuickBtn'),coachValue=byId('coachQuickValue');
+  if(coachBtn && coachValue){
+    const currentCoaches=cleanCoachNames(state.coaches);
+    coachBtn.classList.toggle('set',currentCoaches.length>0);
+    coachValue.textContent=currentCoaches.length ? `${currentCoaches.join('、')} ›` : '未設定 ›';
+    coachBtn.setAttribute('aria-label',currentCoaches.length?`帶隊教練 ${currentCoaches.join('、')}，點擊修改`:'設定本場帶隊教練');
+  }
   const keeperNumber=String(state.goalkeeperNumber||'');
   const keeperBtn=byId('keeperQuickBtn');
   const keeperText=byId('keeperQuickText');
@@ -36516,6 +36673,12 @@ function buildReportDOM(){
   }else if(reportRoster){
     reportRoster.style.display='none';
   }
+  const reportCoach=byId('reportCoach');
+  if(reportCoach){
+    const names=cleanCoachNames(state.coaches);
+    reportCoach.textContent=names.length?`👨‍🏫 帶隊教練：${names.join('、')}`:'';
+    reportCoach.style.display=names.length?'':'none';
+  }
 
   byId('reportStart').textContent=fmtReportBoundary(reportStartEpoch,reportStartEpoch,reportEndEpoch);
   byId('reportEnd').textContent=fmtReportBoundary(reportEndEpoch,reportStartEpoch,reportEndEpoch);
@@ -36659,6 +36822,10 @@ function reportLines(){
   const officialKeepers=officialGoalkeeperNumbers();
   if(officialKeepers.length){
     metaCards.push({label:'正式守門員',icon:'🧤',value:officialKeepers.map(n=>'#'+n).join(' '),full:true,summaryCard:true});
+  }
+  const coachNames=cleanCoachNames(state.coaches);
+  if(coachNames.length){
+    metaCards.push({label:'帶隊教練',icon:'👨‍🏫',value:coachNames.join('、'),full:true,summaryCard:true});
   }
   lines.push({type:'metaGrid',cells:metaCards});
   lines.push({type:'eventStats',items:reportEventStatsData()});
@@ -37966,7 +38133,9 @@ function shareSummaryText(){
     const winner=pOur>pOpp?our:pOpp>pOur?opp:'';
     penaltyLine=`🥅 PK ${pOur}：${pOpp}${winner?`｜${winner} 勝`:''}`;
   }
-  return [summaryLine,penaltyLine].filter(Boolean).join('\n');
+  const coachNames=cleanCoachNames(state.coaches);
+  const coachLine=coachNames.length?`👨‍🏫 帶隊教練：${coachNames.join('、')}`:'';
+  return [summaryLine,coachLine,penaltyLine].filter(Boolean).join('\n');
 }
 
 async function shareImageFile(mode='share',variant='detailed'){
