@@ -1,3 +1,19 @@
+# v6.217 增量安全與回歸檢查（2026-12-13）
+
+- [x] 以正式 v6.51 原始設計與功能為準，直接取正式累計 `football_marker_v6_216.zip` 改版；未使用作廢版本 v6.52／v6.53。
+- [x] 將既有 `#coachQuickStrip` 移到 `#preQuickSetup` 之前，保留教練設定、儲存、摘要、分享及所有事件處理程式不變。
+- [x] 只對 iOS Safari 賽前 `preViewportCompact`／`preViewportUltra` 覆寫欄位間距；其他狀態與主題不受影響。
+- [x] `preViewportCompact` 一般欄位外距 4px→6px、追蹤區 6px→8px；`preViewportUltra` 一般欄位 2px→4px、追蹤區 3px→5px。
+- [x] v6.216 的 `fitPrematchBeforeReveal`、`revealPrematchActionOnce`、安全 spacer 與 Safari 初次定位邏輯未改動。
+- [x] 5 段 inline JavaScript 通過 `node --check`；Chromium 完整 HTML 載入、教練設定視窗開啟及新版欄位順序通過。
+- [x] Chromium 模擬寬度 320／375／390／430px，短／常規高度：未發現水平溢出；開始比賽按鈕維持原有 48～50px 高度。
+- [x] 320×630 與 390×630 新載入模擬時，首次自動定位後開始按鈕底部位於所模擬的 Safari 安全線以上，且無 JavaScript pageerror。
+- [x] 複核 v6.216→v6.217 HTML 差異，僅版號、教練入口 DOM 排序及賽前間距 CSS。
+- [ ] iPhone Safari 實機：工具列展開／收合、畫面旋轉與點按操作，待驗證。
+- [ ] 完整賽前、比賽中、中場、下半場、延長賽、PK、結束／摘要／儲存圖片／CSV 端到端回歸，待驗證。
+
+---
+
 # v6.216 增量安全與回歸檢查（2026-12-13）
 
 - [x] 以正式 v6.51 設計為基準，直接接續已驗證 ZIP 內容一致的 v6.215；未使用 v6.52／v6.53。
