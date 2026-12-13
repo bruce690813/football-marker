@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="足球場邊記錄器">
 
 <meta name="theme-color" content="#0b1220">
-<title>足球場邊記錄器 v6.217</title>
+<title>足球場邊記錄器 v6.218</title>
 <!-- v5.32：在解析主畫面之前啟用載入保護，避免先繪出賽前 0:0 與未收起的按鈕。 -->
 <style id="appBootStyles">
 html.appBooting{background:#0b1220}
@@ -28123,7 +28123,7 @@ body.resultMode #recoverTimeTools > .recoverHint{display:none!important;}
   <div class="top titleBlock">
     <div class="titleBrand">
       <h1>足球場邊記錄器</h1>
-      <span class="headerVersion">v6.217</span>
+      <span class="headerVersion">v6.218</span>
     </div>
     <span class="headerCenterBall" aria-hidden="true">⚽</span>
     <div class="versionInfo">
@@ -40539,9 +40539,8 @@ setTimeout(showMissingMatchRecoveryIfNeeded,160);
 })();
 </script>
 <script id="v6216PrematchSafariFirstReveal">
-/* v6.216: 與 v5.169 已禁用的連續自動捲動不同：只在初次載入、只有賽前、
-   而且仍停在頁首時，將被瀏覽器底列遮住的按鈕帶到安全高度。
-   不監聽 visualViewport.scroll / resize 來強迫捲動，避免使用者往回滑時被拉回。 */
+/* v6.218：保留 v6.216 賽前 Safari 的密度檢測及底部安全距離，
+   但移除首次載入時的自動捲動。重新整理應從頁首呈現；短螢幕由使用者自行捲動。 */
 (function(){
   function canFit(){
     return document.documentElement.classList.contains('iosBrowserUI') &&
@@ -40574,17 +40573,6 @@ setTimeout(showMissingMatchRecoveryIfNeeded,160);
     bottom=buttonsBottom();
     if(bottom>safeBottom()+2)document.body.classList.add('preViewportUltra');
   };
-  window.revealPrematchActionOnce=function(){
-    if(!canFit())return;
-    // 使用者已經自行捲動，就不干預；避免刷新時破壞 Safari 的捲動位置還原。
-    if(window.scrollY>8)return;
-    requestAnimationFrame(()=>requestAnimationFrame(()=>{
-      if(!canFit() || window.scrollY>8 || document.activeElement?.matches('input,textarea,select'))return;
-      const bottom=buttonsBottom();
-      const excess=bottom-safeBottom();
-      if(excess>3)window.scrollBy({top:Math.ceil(excess+9),left:0,behavior:'auto'});
-    }));
-  };
 })();
 </script>
 <script id="v656BeforeFirstPaintBootRelease">
@@ -40592,7 +40580,6 @@ setTimeout(showMissingMatchRecoveryIfNeeded,160);
 window.fitPrematchBeforeReveal?.();
 window.fitLiveViewportBeforeReveal?.();
 window.finishAppBoot?.();
-window.revealPrematchActionOnce?.();
 </script>
 
 </body>
