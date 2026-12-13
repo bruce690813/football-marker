@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="足球場邊記錄器">
 
 <meta name="theme-color" content="#0b1220">
-<title>足球場邊記錄器 v6.215</title>
+<title>足球場邊記錄器 v6.216</title>
 <!-- v5.32：在解析主畫面之前啟用載入保護，避免先繪出賽前 0:0 與未收起的按鈕。 -->
 <style id="appBootStyles">
 html.appBooting{background:#0b1220}
@@ -28042,6 +28042,42 @@ body:not(.matchStatePre) #coachQuickStrip{display:none!important;}
 body.resultMode #recoverTimeTools > button:not(#recoverCoachBtn),
 body.resultMode #recoverTimeTools > .recoverHint{display:none!important;}
 </style>
+
+<style id="v6216PrematchSafariVisibleActions">
+/* v6.216: v6.215 只提供可捲動空間，首次開啟仍可能被 iOS Safari 底部列遮住。
+   僅在真的空間不足時緊縮欄位間距；開始／重置按鈕的尺寸、字級、顏色一律不變。 */
+@media screen and (max-width:767px){
+  html.iosBrowserUI body.matchStatePre.preViewportCompact .matchCard > .matchMetaRow,
+  html.iosBrowserUI body.matchStatePre.preViewportCompact .matchCard > #dayMatchMeta,
+  html.iosBrowserUI body.matchStatePre.preViewportCompact .matchCard > .broadcastScoreboard,
+  html.iosBrowserUI body.matchStatePre.preViewportCompact .matchCard > .preVenueStandalone,
+  html.iosBrowserUI body.matchStatePre.preViewportCompact .matchCard > #preRegulationSection,
+  html.iosBrowserUI body.matchStatePre.preViewportCompact .matchCard > #preQuickSetup,
+  html.iosBrowserUI body.matchStatePre.preViewportCompact .matchCard > #coachQuickStrip{
+    margin-bottom:4px!important;
+  }
+  html.iosBrowserUI body.matchStatePre.preViewportCompact .matchCard > #playerTrackingStrip{
+    margin-bottom:6px!important;
+  }
+  html.iosBrowserUI body.matchStatePre.preViewportUltra .matchCard > .matchMetaRow,
+  html.iosBrowserUI body.matchStatePre.preViewportUltra .matchCard > #dayMatchMeta,
+  html.iosBrowserUI body.matchStatePre.preViewportUltra .matchCard > .broadcastScoreboard,
+  html.iosBrowserUI body.matchStatePre.preViewportUltra .matchCard > .preVenueStandalone,
+  html.iosBrowserUI body.matchStatePre.preViewportUltra .matchCard > #preRegulationSection,
+  html.iosBrowserUI body.matchStatePre.preViewportUltra .matchCard > #preQuickSetup,
+  html.iosBrowserUI body.matchStatePre.preViewportUltra .matchCard > #coachQuickStrip{
+    margin-bottom:2px!important;
+  }
+  html.iosBrowserUI body.matchStatePre.preViewportUltra .matchCard > #playerTrackingStrip{
+    margin-bottom:3px!important;
+  }
+  /* 不靠 padding 假設 Safari 工具列高度，保留真實可捲動的區域。 */
+  html.iosBrowserUI body.matchStatePre #preStartSafeSpacer{
+    display:block;
+    height:calc(max(150px, var(--browser-bottom-gap,0px) + 94px) + env(safe-area-inset-bottom,0px));
+  }
+}
+</style>
 </head>
 <body>
 <div id="appBootStatus" role="status" aria-live="polite">
@@ -28056,7 +28092,7 @@ body.resultMode #recoverTimeTools > .recoverHint{display:none!important;}
   <div class="top titleBlock">
     <div class="titleBrand">
       <h1>足球場邊記錄器</h1>
-      <span class="headerVersion">v6.215</span>
+      <span class="headerVersion">v6.216</span>
     </div>
     <span class="headerCenterBall" aria-hidden="true">⚽</span>
     <div class="versionInfo">
@@ -40470,10 +40506,61 @@ setTimeout(showMissingMatchRecoveryIfNeeded,160);
   }
 })();
 </script>
+<script id="v6216PrematchSafariFirstReveal">
+/* v6.216: 與 v5.169 已禁用的連續自動捲動不同：只在初次載入、只有賽前、
+   而且仍停在頁首時，將被瀏覽器底列遮住的按鈕帶到安全高度。
+   不監聽 visualViewport.scroll / resize 來強迫捲動，避免使用者往回滑時被拉回。 */
+(function(){
+  function canFit(){
+    return document.documentElement.classList.contains('iosBrowserUI') &&
+           document.body.classList.contains('matchStatePre') &&
+           window.innerWidth<=767 && !document.body.classList.contains('keyboardOpen');
+  }
+  function buttonsBottom(){
+    const ids=['startBtn','preResetBtn'];let bottom=0;
+    ids.forEach(id=>{
+      const el=document.getElementById(id);
+      if(!el || el.hidden || !el.getClientRects().length)return;
+      const cs=getComputedStyle(el);
+      if(cs.display==='none' || cs.visibility==='hidden')return;
+      bottom=Math.max(bottom,el.getBoundingClientRect().bottom);
+    });
+    return bottom;
+  }
+  function safeBottom(){
+    const vv=window.visualViewport;
+    const bottom=vv?(vv.offsetTop+vv.height):window.innerHeight;
+    const alreadyExcluded=Math.max(0,window.innerHeight-bottom);
+    // Safari 浮動工具列在部分 iOS 版本不反映在 visualViewport；另保留一個保守下限。
+    return bottom-Math.max(70,92-alreadyExcluded);
+  }
+  window.fitPrematchBeforeReveal=function(){
+    if(!canFit())return;
+    let bottom=buttonsBottom();
+    if(!bottom || bottom<=safeBottom()+2)return;
+    document.body.classList.add('preViewportCompact');
+    bottom=buttonsBottom();
+    if(bottom>safeBottom()+2)document.body.classList.add('preViewportUltra');
+  };
+  window.revealPrematchActionOnce=function(){
+    if(!canFit())return;
+    // 使用者已經自行捲動，就不干預；避免刷新時破壞 Safari 的捲動位置還原。
+    if(window.scrollY>8)return;
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      if(!canFit() || window.scrollY>8 || document.activeElement?.matches('input,textarea,select'))return;
+      const bottom=buttonsBottom();
+      const excess=bottom-safeBottom();
+      if(excess>3)window.scrollBy({top:Math.ceil(excess+9),left:0,behavior:'auto'});
+    }));
+  };
+})();
+</script>
 <script id="v656BeforeFirstPaintBootRelease">
 // 原有主程式完成資料還原；在主畫面首次顯示前設定密度，再釋放載入遮罩。
+window.fitPrematchBeforeReveal?.();
 window.fitLiveViewportBeforeReveal?.();
 window.finishAppBoot?.();
+window.revealPrematchActionOnce?.();
 </script>
 
 </body>
